@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>afilms — Anime Streaming</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --surface: #14141a;
+            --card: #1a1a22;
+            --accent: #FF6B00;
+            --accent-d: #FF5500;
+            --glow: rgba(255, 107, 0, .12);
+            --text: #f0f0f0;
+            --muted: #6b6b75;
+            --border: #2a2a32;
+            --r: 12px
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh }
+        a { text-decoration: none; color: inherit }
+        
+        header {
+            background: rgba(10, 10, 12, .95);
+            backdrop-filter: blur(16px);
+            height: 62px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 5%;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo { color: var(--accent); font-size: 24px; font-weight: 900; display: flex; align-items: center; gap: 8px }
+        .search-box {
+            flex: 1;
+            max-width: 400px;
+            margin: 0 30px;
+            display: flex;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0 12px;
+        }
+        .search-box input {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 13px;
+            padding: 8px;
+            outline: none;
+            font-family: inherit;
+        }
+        .search-box input::placeholder { color: var(--muted) }
+        .nav-links { display: flex; gap: 16px }
+        .nav-links a {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: .2s;
+        }
+        .nav-links a:hover { color: var(--accent) }
+        .nav-links .admin { color: var(--accent) }
+        
+        .hero { position: relative; height: 360px; overflow: hidden; background: #000; border-radius: var(--r); margin: 24px 4%; }
+        .carousel { position: relative; width: 100%; height: 100%; }
+        .carousel-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; }
+        .carousel-slide.active { opacity: 1 }
+        .carousel-slide img { width: 100%; height: 100%; object-fit: cover }
+        .carousel-overlay { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255, 107, 0, .15), transparent 60%) }
+        .carousel-dots { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 10 }
+        .carousel-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .3); cursor: pointer; transition: .2s }
+        .carousel-dot.active { background: var(--accent); width: 24px; border-radius: 4px }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px 4% }
+        .filters { display: flex; gap: 8px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 8px }
+        .filter-btn {
+            padding: 8px 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: .2s;
+            font-family: inherit;
+        }
+        .filter-btn:hover, .filter-btn.active { background: var(--accent); color: #000; border-color: var(--accent) }
+        
+        .section-title {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title::before { content: ''; width: 4px; height: 24px; background: var(--accent); border-radius: 2px }
+        
+        .anime-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+        .anime-card {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            background: var(--card);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: .25s;
+            aspect-ratio: 2/3;
+        }
+        .anime-card:hover { transform: translateY(-4px); border-color: var(--accent) }
+        .anime-card img { width: 100%; height: 100%; object-fit: cover; display: block }
+        .anime-card-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, transparent, rgba(0,0,0,.95));
+            padding: 12px 10px 10px;
+            color: var(--text);
+        }
+        .anime-card-title { font-size: 12px; font-weight: 700; line-height: 1.3; margin-bottom: 4px }
+        .anime-card-meta { font-size: 10px; color: var(--muted) }
+        .ep-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(255, 107, 0, .9);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        
+        footer { text-align: center; padding: 32px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px }
+        
+        @media (max-width: 768px) {
+            .search-box { display: none }
+            .anime-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px }
+            .hero { height: 240px; margin: 16px 4% }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo"><i class="fas fa-film"></i> afilms</div>
+        <div class="search-box">
+            <i class="fas fa-search" style="color: var(--muted)"></i>
+            <input type="text" id="search-input" placeholder="Anime qidirish..." onkeyup="filterAnime()">
+        </div>
+        <div class="nav-links">
+            <a href="#" target="_blank"><i class="fas fa-telegram"></i> Telegram</a>
+            <a href="admin.html" class="admin"><i class="fas fa-cog"></i> Admin</a>
+        </div>
+    </header>
+    
+    <div class="hero">
+        <div class="carousel" id="carousel">
+            <!-- Slides will be populated here -->
+        </div>
+        <div class="carousel-overlay"></div>
+        <div class="carousel-dots" id="carousel-dots"></div>
+    </div>
+    
+    <div class="container">
+        <div class="filters" id="filters"></div>
+        <div class="section-title"><i class="fas fa-fire"></i> Barcha Anime</div>
+        <div class="anime-grid" id="anime-grid"></div>
+    </div>
+    
+    <footer>
+        <p>&copy; 2026 afilms. Barcha huquqlar himoyalangan.</p>
+    </footer>
+    
+    <script>
+        const API = window.location.origin;
+        let allAnime = [];
+        let filteredAnime = [];
+        let currentGenre = 'all';
+        let carouselIndex = 0;
+        
+        async function loadAnime() {
+            try {
+                const res = await fetch(API + '/api/movies');
+                allAnime = await res.json();
+                filteredAnime = allAnime;
+                renderCarousel();
+                renderFilters();
+                renderGrid();
+                startCarousel();
+            } catch (e) {
+                console.error('Failed to load anime:', e);
+            }
+        }
+        
+        function renderCarousel() {
+            const carousel = document.getElementById('carousel');
+            carousel.innerHTML = '';
+            allAnime.slice(0, 5).forEach((anime, idx) => {
+                const poster = getPosterSrc(anime);
+                const slide = document.createElement('div');
+                slide.className = 'carousel-slide' + (idx === 0 ? ' active' : '');
+                slide.innerHTML = `<img src="${poster}" alt="${anime.title}" onerror="this.src='https://via.placeholder.com/1200x360/1a1a22/FF6B00?text=${encodeURIComponent(anime.title)}'">`;
+                carousel.appendChild(slide);
+            });
+            
+            const dots = document.getElementById('carousel-dots');
+            dots.innerHTML = '';
+            allAnime.slice(0, 5).forEach((_, idx) => {
+                const dot = document.createElement('div');
+                dot.className = 'carousel-dot' + (idx === 0 ? ' active' : '');
+                dot.onclick = () => { carouselIndex = idx; updateCarousel() };
+                dots.appendChild(dot);
+            });
+        }
+        
+        function updateCarousel() {
+            document.querySelectorAll('.carousel-slide').forEach((s, idx) => s.classList.toggle('active', idx === carouselIndex));
+            document.querySelectorAll('.carousel-dot').forEach((d, idx) => d.classList.toggle('active', idx === carouselIndex));
+        }
+        
+        function startCarousel() {
+            setInterval(() => {
+                carouselIndex = (carouselIndex + 1) % allAnime.slice(0, 5).length;
+                updateCarousel();
+            }, 5000);
+        }
+        
+        function renderFilters() {
+            const genres = [...new Set(allAnime.map(a => (a.genre || '').split('/')[0].trim()).filter(Boolean))];
+            const filters = document.getElementById('filters');
+            filters.innerHTML = '<button class="filter-btn active" onclick="setGenreFilter(\'all\')" style="background: var(--accent); color: #000">Barcha</button>';
+            genres.forEach(g => {
+                const btn = document.createElement('button');
+                btn.className = 'filter-btn';
+                btn.textContent = g;
+                btn.onclick = () => setGenreFilter(g);
+                filters.appendChild(btn);
+            });
+        }
+        
+        function setGenreFilter(genre) {
+            currentGenre = genre;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            filterAnime();
+        }
+        
+        function filterAnime() {
+            const search = document.getElementById('search-input').value.toLowerCase();
+            filteredAnime = allAnime.filter(a => {
+                const matchSearch = a.title.toLowerCase().includes(search);
+                const matchGenre = currentGenre === 'all' || (a.genre || '').includes(currentGenre);
+                return matchSearch && matchGenre;
+            });
+            renderGrid();
+        }
+        
+        function getPosterSrc(a) {
+            if (a.poster_url && String(a.poster_url).startsWith('http')) return a.poster_url;
+            if (a.poster_url) return API + a.poster_url;
+            if (a.poster && String(a.poster).startsWith('http')) return a.poster;
+            if (a.poster) return API + '/api/photos/' + a.poster;
+            return 'https://via.placeholder.com/160x240/1a1a22/FF6B00?text=?';
+        }
+        
+        function renderGrid() {
+            const grid = document.getElementById('anime-grid');
+            grid.innerHTML = filteredAnime.map(a => `
+                <a href="player.html?id=${a.id}" class="anime-card">
+                    <img src="${getPosterSrc(a)}" alt="${a.title}" onerror="this.src='https://via.placeholder.com/160x240/1a1a22/FF6B00?text=?'">
+                    <div class="anime-card-info">
+                        <div class="anime-card-title">${a.title}</div>
+                        <div class="anime-card-meta">${(a.genre || '').split('/')[0].trim()} • ${a.year || '—'}</div>
+                    </div>
+                    ${(a.episodes || []).length > 0 ? `<div class="ep-badge">${a.episodes.length} qism</div>` : ''}
+                </a>
+            `).join('');
+        }
+        
+        loadAnime();
+    </script>
+</body>
+</html>
